@@ -1,0 +1,41 @@
+
+name: Granny Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Extract Unity ZIP
+        run: |
+          mkdir extracted
+          unzip -q *.zip -d extracted
+          PROJECT_DIR=$(find extracted -name ProjectSettings -type d | head -1)
+          echo "PROJECT_PATH=$(dirname "$PROJECT_DIR")" >> $GITHUB_ENV
+
+      - name: Build APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: ${{ env.PROJECT_PATH }}
+          unityVersion: auto
+          targetPlatform: Android
+          buildsPath: build
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GrannyMultiplayer-APK
+          path: build/Android/**/*.apk
+          if-no-files-found: error
